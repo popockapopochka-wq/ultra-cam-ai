@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090812">
+<title>ULTRA CAM AI 2.0</title>
+<style>
+:root{color-scheme:dark;--bg:#090812;--panel:#171423;--line:#302941;--accent:#b78aff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f2ff;font:15px system-ui,Arial,sans-serif}
+main{max-width:760px;margin:auto;padding:16px 14px 34px}
+header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 14px}
+h1{font-size:21px;margin:0;letter-spacing:.5px}.pill{font-size:11px;color:#d9c2ff;border:1px solid #604b7b;border-radius:20px;padding:5px 9px}
+.view{position:relative;background:#000;border-radius:20px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;border:1px solid #393044}
+video{width:100%;height:100%;object-fit:cover;transform-origin:center;display:none}
+.placeholder{padding:24px;text-align:center;color:#b9adc9}.hud{position:absolute;inset:10px 12px auto;display:flex;justify-content:space-between;pointer-events:none;font-size:12px;text-shadow:0 1px 5px #000}
+.focus{position:absolute;width:55px;height:55px;border:1px solid #d8c6ff;border-radius:50%;display:none;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin-top:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+button{border:0;border-radius:12px;padding:12px 13px;background:var(--accent);color:#180f25;font-weight:750;font-size:14px}
+button.alt{background:#30283e;color:#f8f2ff}button:disabled{opacity:.45}
+label{display:block;color:#c9bdd8;font-size:13px;margin:13px 0 7px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.val{float:right;color:#e3d3ff;font-variant-numeric:tabular-nums}
+.presets{display:flex;gap:6px;margin-top:9px}.presets button{padding:9px 5px;background:#30283e;color:#f8f2ff}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.check{background:#282238;padding:10px;border-radius:11px;font-size:13px}.check input{accent-color:var(--accent)}
+small{color:#a99db8;line-height:1.5;display:block;margin-top:10px}
+#flash{position:absolute;inset:0;background:white;opacity:0;pointer-events:none}
+#flash.go{animation:flash .22s}@keyframes flash{50%{opacity:.8}}
+.status{font-size:12px;color:#cbb6ed;margin-top:9px;min-height:18px}
+canvas{display:none}
+</style>
+</head>
+<body><main>
+<header><h1>ULTRA CAM AI <span style="color:#b78aff">2.0</span></h1><span class="pill">LIVE CAMERA</span></header>
+<div class="view" id="view">
+ <video id="video" autoplay playsinline muted></video>
+ <div class="placeholder" id="placeholder">📷<br><br><b>Твоя камера ждёт запуска</b><br><small>Нажми «Включить камеру» и разреши доступ.</small></div>
+ <div class="hud"><span id="liveLabel">LIVE · READY</span><span id="zoomHud">1.0×</span></div><div class="focus" id="focus"></div><div id="flash"></div>
+</div>
+<div class="panel">
+ <div class="row"><button id="start">Включить камеру</button><button class="alt" id="switch" disabled>↻ Сменить камеру</button></div>
+ <div class="status" id="status">Камера ещё не запущена.</div>
+ <div class="row" style="margin-top:8px"><button class="alt" id="shot" disabled>◎ Снять фото</button><button class="alt" id="download" disabled>↓ Сохранить последнее</button></div>
+</div>
+<div class="panel">
+ <b>🔭 Зум в реальном времени</b><span class="val" id="zoomVal">1.0×</span>
+ <input id="zoom" type="range" min="1" max="50" step=".1" value="1" disabled>
+ <div class="presets"><button data-z="1">1×</button><button data-z="2">2×</button><button data-z="5">5×</button><button data-z="10">10×</button><button data-z="20">20×</button><button data-z="50">50×</button></div>
+ <small id="zoomInfo">После запуска покажем, поддерживает ли камера аппаратный зум. Остальное — цифровое увеличение.</small>
+</div>
+<div class="panel">
+ <b>✨ Обработка изображения в реальном времени</b>
+ <div class="checks">
+  <label class="check"><input type="checkbox" id="auto" checked> Smart tone</label>
+  <label class="check"><input type="checkbox" id="vivid"> Vivid color</label>
+  <label class="check"><input type="checkbox" id="hdr"> HDR-look</label>
+  <label class="check"><input type="checkbox" id="mono"> Ч/Б</label>
+ </div>
+ <label>Яркость <span class="val" id="brightV">100%</span></label><input id="bright" type="range" min="60" max="150" value="100">
+ <label>Контраст <span class="val" id="contrastV">110%</span></label><input id="contrast" type="range" min="60" max="180" value="110">
+ <label>Насыщенность <span class="val" id="satV">115%</span></label><input id="sat" type="range" min="0" max="200" value="115">
+ <label>Теплота <span class="val" id="warmV">0</span></label><input id="warm" type="range" min="-30" max="30" value="0">
+ <small>Эффекты видны в видоискателе и попадут в снимок. Это программная обработка, не аппаратный HDR.</small>
+</div>
+<small>Работает локально в браузере. Для доступа к камере браузер должен разрешить камеру; обычно нужна защищённая страница HTTPS или открытие файла в поддерживаемом браузере. Не закрывай вкладку во время съёмки.</small>
+<canvas id="canvas"></canvas>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const video=$('video'),canvas=$('canvas'),ctx=canvas.getContext('2d');
+let stream=null,track=null,facing='environment',nativeZoom=false,lastPhoto=null;
+const controls=['auto','vivid','hdr','mono','bright','contrast','sat','warm'];
+function filterString(){
+ const bright=+$('bright').value,contrast=+$('contrast').value,sat=+$('sat').value;
+ let b=bright,c=contrast,s=sat;
+ if($('auto').checked){c*=1.04;s*=1.02}
+ if($('vivid').checked)s*=1.22;
+ if($('hdr').checked){c*=1.12;s*=1.06}
+ const gray=$('mono').checked?' grayscale(1)':'';
+ return `brightness(${b}%) contrast(${c}%) saturate(${s}%)${gray}`;
+}
+function applyLook(){video.style.filter=filterString();$('brightV').textContent=$('bright').value+'%';$('contrastV').textContent=$('contrast').value+'%';$('satV').textContent=$('sat').value+'%';$('warmV').textContent=$('warm').value;}
+controls.forEach(id=>$(id).addEventListener('input',applyLook));
+async function startCamera(){
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}});
+  video.srcObject=stream;await video.play();track=stream.getVideoTracks()[0];
+  $('placeholder').style.display='none';video.style.display='block';
+  $('start').textContent='Перезапустить камеру';$('switch').disabled=false;$('shot').disabled=false;$('zoom').disabled=false;
+  $('liveLabel').textContent='● LIVE CAMERA';$('status').textContent='Камера включена. Можно снимать!';
+  const caps=track.getCapabilities?track.getCapabilities():{};
+  nativeZoom=!!caps.zoom;
+  $('zoomInfo').textContent=nativeZoom?`Камера сообщает поддержку аппаратного зума: ${caps.zoom.min}×–${caps.zoom.max}×. Выше — цифровое увеличение.`:'Браузер не открыл управление аппаратным зумом. Ползунок использует цифровое увеличение до 50×.';
+  updateZoom();
+ }catch(e){$('status').textContent='Не удалось открыть камеру: '+(e.name==='NotAllowedError'?'разреши доступ к камере в браузере.':e.message);$('liveLabel').textContent='CAMERA ERROR';}
+}
+async function updateZoom(){
+ const z=+$('zoom').value;$('zoomVal').textContent=z.toFixed(1)+'×';$('zoomHud').textContent=z.toFixed(1)+'×';
+ if(!video.videoWidth)return;
+ let digital=z;
+ if(nativeZoom){
+  const caps=track.getCapabilities().zoom,hw=Math.max(caps.min,Math.min(caps.max,z));
+  try{await track.applyConstraints({advanced:[{zoom:hw}]});digital=z/hw;}catch(e){digital=z;}
+ }
+ video.style.transform=`scale(${Math.max(1,digital)})`;
+}
+$('zoom').addEventListener('input',updateZoom);
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{$('zoom').value=b.dataset.z;updateZoom()});
+$('start').onclick=startCamera;
+$('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera()};
+$('view').onclick=e=>{if(!video.videoWidth)return;const r=video.getBoundingClientRect(),f=$('focus');f.style.left=(e.clientX-r.left-27)+'px';f.style.top=(e.clientY-r.top-27)+'px';f.style.display='block';setTimeout(()=>f.style.display='none',700)};
+function capture(){
+ if(!video.videoWidth)return;
+ const z=+$('zoom').value,sw=video.videoWidth,sh=video.videoHeight;
+ const sourceRatio=sw/sh,viewRatio= $('view').clientWidth/$('view').clientHeight;
+ let cw=sw,ch=sh;
+ if(sourceRatio>viewRatio)cw=sh*viewRatio;else ch=sw/viewRatio;
+ cw/=z;ch/=z;
+ const sx=(sw-cw)/2,sy=(sh-ch)/2;
+ canvas.width=Math.max(1,Math.round(cw));canvas.height=Math.max(1,Math.round(ch));
+ ctx.save();ctx.filter=filterString();
+ ctx.drawImage(video,sx,sy,cw,ch,0,0,canvas.width,canvas.height);ctx.restore();
+ const warm=+$('warm').value;
+ if(warm!==0){const img=ctx.getImageData(0,0,canvas.width,canvas.height),d=img.data;for(let i=0;i<d.length;i+=4){d[i]=Math.min(255,Math.max(0,d[i]+warm));d[i+2]=Math.min(255,Math.max(0,d[i]-warm));}ctx.putImageData(img,0,0);}
+ lastPhoto=canvas.toDataURL('image/jpeg',.94);$('download').disabled=false;
+ $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');
+ $('status').textContent='Фото готово! Нажми «Сохранить последнее».';
+}
+$('shot').onclick=capture;
+$('download').onclick=()=>{if(!lastPhoto)return;const a=document.createElement('a');a.href=lastPhoto;a.download='ultra-cam-ai-'+Date.now()+'.jpg';a.click();};
+applyLook();
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('start').disabled=true;$('status').textContent='Этот способ открытия не поддерживает доступ к камере. Нужна HTTPS-страница в браузере.';}
+</script></body></html>
